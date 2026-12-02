@@ -19,11 +19,66 @@ import { evaluateWeekHalt, sessionPnl } from './dayPlan.js'
 import { resolveGoalLimits } from './goals.js'
 import { getMacroRegimeSnapshot, type MacroRegimeSnapshot } from '../macro/regime.js'
 import { listOpenTrades } from './journal.js'
+import { isDatabaseEnabled } from '../db/pool.js'
+import { getTop10TrendMovers } from '../weekly/topMovers.js'
+import { enrichTopMoversWithMacro, type TopMoverWithMacro } from '../weekly/macroContrast.js'
+import type { MacroStockFit } from '../macro/stockFit.js'
 
 const usd = (value: number | null | undefined): string =>
   Number.isFinite(value)
     ? `US$${value!.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
     : '—'
+
+const pct = (value: number | null | undefined): string =>
+  Number.isFinite(value) ? `${value! >= 0 ? '+' : ''}${value!.toFixed(2)}%` : '—'
+
+const fitColor: Record<MacroStockFit, string> = {
+  alineado: '#0f7b4c',
+  neutral: '#555',
+  en_contra: '#b42318',
+}
+
+function topMoversHtml(movers: TopMoverWithMacro[], macro: MacroRegimeSnapshot | null): string {
+  if (!movers.length) {
+    return '<p style="color:#666;">No hubo candidatos con señal de entrada e impulso positivo 1M.</p>'
+  }
+  const rows = movers
+    .map((row, index) => {
+      const fitLabel =
+        row.fit === 'alineado' ? 'Alineado' : row.fit === 'en_contra' ? 'En contra' : 'Neutral'
+      return `<tr>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${index + 1}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;"><strong>${row.symbol}</strong><br><span style="font-size:12px;color:#666;">${row.name}</span></td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${row.trendLabel}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;">${pct(row.dayChange)}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;text-align:right;">${pct(row.monthChange)}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;color:${fitColor[row.fit]};font-weight:600;">${fitLabel}</td>
+      </tr>
+      <tr><td colspan="6" style="padding:0 8px 10px;font-size:12px;color:#666;border-bottom:1px solid #eee;">${row.note}${row.sector ? ` · ${row.sector}` : ''}${
+        macro?.enabled ? ` · macro ${macro.regime}` : ''
+      }</td></tr>`
+    })
+    .join('')
+
+  return `
+    <p style="color:#666;font-size:13px;margin:0 0 8px;">
+      Top 10 por <strong>variación 1M</strong> entre tickers con señal de entrada del screener (Early breakout, Momentum, etc.).
+      Contraste vs macro: el agente priorizaría «Alineado»; «En contra» suele vetarse o rankearse más abajo.
+    </p>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead>
+        <tr>
+          <th style="text-align:left;padding:6px 8px;">#</th>
+          <th style="text-align:left;padding:6px 8px;">Ticker</th>
+          <th style="text-align:left;padding:6px 8px;">Señal</th>
+          <th style="text-align:right;padding:6px 8px;">1D</th>
+          <th style="text-align:right;padding:6px 8px;">1M</th>
+          <th style="text-align:left;padding:6px 8px;">Macro</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`
+}
 
 function aggregate(fills: StoredFill[], side: StoredFill['side']): Array<{ symbol: string; quantity: number; notional: number; avg: number }> {
   const bySymbol = new Map<string, { quantity: number; notional: number }>()
@@ -194,6 +249,7 @@ export function buildWeeklyReportHtml(input: {
   openTrades: number
   goals: ReturnType<typeof resolveGoalLimits>
   macro: MacroRegimeSnapshot | null
+  topMovers: TopMoverWithMacro[]
 }): string {
   const tone = input.weekPnl >= 0 ? '#0f7b4c' : '#b42318'
   const dayRows = input.days
@@ -262,6 +318,11 @@ export function buildWeeklyReportHtml(input: {
       </ul>`
           : ''
       }
+      ${
+        input.topMovers.length
+          ? `<h3>Top 10 tendencia vs macro</h3>${topMoversHtml(input.topMovers, input.macro)}`
+          : ''
+      }
       <p style="margin-top:20px;font-size:12px;color:#666;">
         Broker: ${brokerLabel()}. Guardrails: ${guardrails || '—'}.
         No es asesoramiento financiero.
@@ -305,6 +366,15 @@ export async function sendWeeklyAgentReport(
   const goals = resolveGoalLimits(lastClose ?? AGENT_CONFIG.goalEquityUsd)
   const openTrades = (await listOpenTrades()).length
   const macro = process.env.AGENT_MACRO_REGIME !== 'false' ? await getMacroRegimeSnapshot() : null
+  const includeMovers = process.env.AGENT_WEEKLY_TOP_MOVERS !== 'false' && isDatabaseEnabled()
+  let topMovers: TopMoverWithMacro[] = []
+  if (includeMovers) {
+    try {
+      topMovers = await enrichTopMoversWithMacro(await getTop10TrendMovers(), macro)
+    } catch {
+      topMovers = []
+    }
+  }
   const html = buildWeeklyReportHtml({
     weekStart: range.weekStart,
     weekEnd: range.weekEnd,
@@ -313,6 +383,7 @@ export async function sendWeeklyAgentReport(
     openTrades,
     goals,
     macro,
+    topMovers,
   })
   const pnlLabel = `${weekPnl >= 0 ? '+' : ''}${weekPnl.toFixed(2)} USD`
 

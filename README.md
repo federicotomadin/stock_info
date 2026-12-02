@@ -50,7 +50,7 @@ En **producción** (GitHub Pages) no hay pestaña Agente a propósito (`localOnl
 **Render**, con `AGENT_ENABLED=true`, el loop arranca solo (`RENDER=true` o `AGENT_AUTO_START=true`).
 
 Reportes por mail (`AGENT_REPORT_EMAIL` + `RESEND_API_KEY`): resumen **diario** tras el cierre NY y
-**semanal** los lunes vía workflow `weekly-agent-report.yml` (mismo `NEWSLETTER_CRON_SECRET` que el newsletter).
+**semanal** los lunes vía workflow `weekly-agent-report.yml` (P&L, macro %, **top 10 tendencia vs macro**; mismo `NEWSLETTER_CRON_SECRET` que el newsletter).
 Las reglas Buffett / noticias / Mr. Market siguen los `AGENT_*` del entorno (por defecto activas).
 
 ### Macro régimen (fase 1, solo lectura)

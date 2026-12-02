@@ -1420,6 +1420,35 @@ tbody tr:hover {
   color: var(--color-text-muted, #666);
 }
 
+.macro-regime-panel h2 {
+  margin: 0 0 0.35rem;
+}
+
+.macro-regime-panel .subtitle {
+  margin: 0 0 1rem;
+  color: var(--color-text-muted, #666);
+  font-size: 0.875rem;
+}
+
+.macro-signals-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  margin-top: 1rem;
+}
+
+.macro-signals-table th,
+.macro-signals-table td {
+  text-align: left;
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+}
+
+.macro-signals-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .agent-panel h2 {
   margin: 0 0 0.35rem;
 }

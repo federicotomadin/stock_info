@@ -1,6 +1,7 @@
 import { InvestorProfilePanel } from './InvestorProfilePanel'
 import { ScreenerTable } from './ScreenerTable'
 import { AgentPanel } from './AgentPanel'
+import { MacroRegimePanel } from './MacroRegimePanel'
 import type {
   CompanyProfile,
   CountryLabel,
@@ -13,8 +14,8 @@ import type {
 } from '../types/stock'
 
 interface ScreenerWorkspaceProps {
-  workspaceTab: 'screener' | 'profile' | 'agent'
-  onWorkspaceTabChange: (tab: 'screener' | 'profile' | 'agent') => void
+  workspaceTab: 'screener' | 'profile' | 'macro' | 'agent'
+  onWorkspaceTabChange: (tab: 'screener' | 'profile' | 'macro' | 'agent') => void
 
   riskTolerance: 'low' | 'medium' | 'high'
   onRiskToleranceChange: (value: 'low' | 'medium' | 'high') => void
@@ -96,6 +97,15 @@ export function ScreenerWorkspace({
         >
           Investor Profile
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'macro'}
+          className={`workspace-tab ${tab === 'macro' ? 'active' : ''}`}
+          onClick={() => onWorkspaceTabChange('macro')}
+        >
+          Macro
+        </button>
         {showAgentTab ? (
           <button
             type="button"
@@ -126,6 +136,8 @@ export function ScreenerWorkspace({
           onOpenFundamentals={onOpenFundamentals}
           onOpenTechnical={onOpenTechnical}
         />
+      ) : tab === 'macro' ? (
+        <MacroRegimePanel />
       ) : tab === 'agent' ? (
         <AgentPanel />
       ) : (
