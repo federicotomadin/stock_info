@@ -17,6 +17,7 @@ import {
 import { nyCalendarDate, previousCompletedWeekRange } from './marketHours.js'
 import { evaluateWeekHalt, sessionPnl } from './dayPlan.js'
 import { resolveGoalLimits } from './goals.js'
+import { getMacroRegimeSnapshot, type MacroRegimeSnapshot } from '../macro/regime.js'
 import { listOpenTrades } from './journal.js'
 
 const usd = (value: number | null | undefined): string =>
@@ -192,6 +193,7 @@ export function buildWeeklyReportHtml(input: {
   days: Array<{ day: string; pnl: number | null }>
   openTrades: number
   goals: ReturnType<typeof resolveGoalLimits>
+  macro: MacroRegimeSnapshot | null
 }): string {
   const tone = input.weekPnl >= 0 ? '#0f7b4c' : '#b42318'
   const dayRows = input.days
@@ -249,6 +251,17 @@ export function buildWeeklyReportHtml(input: {
         <tbody>${dayRows || '<tr><td colspan="2" style="padding:8px;color:#666;">Sin datos de sesión esta semana.</td></tr>'}</tbody>
       </table>
       <p style="margin-top:16px;color:#444;">Trades abiertos del agente ahora: <strong>${input.openTrades}</strong></p>
+      ${
+        input.macro?.enabled
+          ? `<h3>Macro (prediction / manual)</h3>
+      <p style="color:#444;">Régimen: <strong>${input.macro.regime}</strong> (score ${input.macro.score})</p>
+      <ul style="padding-left:18px;color:#444;">
+        ${input.macro.signals
+          .map((s) => `<li>${s.label}: <strong>${s.probPct}%</strong> yes (${s.source})</li>`)
+          .join('')}
+      </ul>`
+          : ''
+      }
       <p style="margin-top:20px;font-size:12px;color:#666;">
         Broker: ${brokerLabel()}. Guardrails: ${guardrails || '—'}.
         No es asesoramiento financiero.
@@ -291,6 +304,7 @@ export async function sendWeeklyAgentReport(
   const lastClose = sessions.at(-1)?.closeNl ?? null
   const goals = resolveGoalLimits(lastClose ?? AGENT_CONFIG.goalEquityUsd)
   const openTrades = (await listOpenTrades()).length
+  const macro = process.env.AGENT_MACRO_REGIME !== 'false' ? await getMacroRegimeSnapshot() : null
   const html = buildWeeklyReportHtml({
     weekStart: range.weekStart,
     weekEnd: range.weekEnd,
@@ -298,6 +312,7 @@ export async function sendWeeklyAgentReport(
     days,
     openTrades,
     goals,
+    macro,
   })
   const pnlLabel = `${weekPnl >= 0 ? '+' : ''}${weekPnl.toFixed(2)} USD`
 

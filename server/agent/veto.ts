@@ -10,6 +10,7 @@ import {
 } from './buffettGuard.js'
 import { extractFundamentalMetrics, formatFundamentalsBrief } from './fundamentalsBrief.js'
 import { fetchTickerNewsBrief } from './traderNews.js'
+import { getMacroRegimeSnapshot, macroSectorView } from '../macro/regime.js'
 
 export async function vetoEntry(
   proposal: BracketProposal,
@@ -37,6 +38,14 @@ export async function vetoEntry(
         return { approved: false, reason: circle.reason }
       }
 
+      if (process.env.AGENT_MACRO_REGIME !== 'false') {
+        const macro = await getMacroRegimeSnapshot()
+        const sectorMacro = macroSectorView(sectorName, macro)
+        if (sectorMacro.block && sectorMacro.reason) {
+          return { approved: false, reason: sectorMacro.reason }
+        }
+      }
+
       if (AGENT_CONFIG.buffettHardRules) {
         const hard = evaluateFundamentalsHard(bundle, {
           minRoePct: AGENT_CONFIG.buffettMinRoePct,
@@ -61,6 +70,8 @@ export async function vetoEntry(
   try {
     const news =
       AGENT_CONFIG.newsVeto ? await fetchTickerNewsBrief(proposal.symbol) : null
+    const macro =
+      process.env.AGENT_MACRO_REGIME !== 'false' ? await getMacroRegimeSnapshot() : null
 
     const prompt = [
       'You are a risk officer for a long-only US equity account applying Buffett-style guardrails on top of short-term technical entries.',
@@ -73,6 +84,7 @@ export async function vetoEntry(
       extra.name ? `Name: ${extra.name}` : '',
       `Trend: ${extra.trendLabel}`,
       fundamentalsText ? `Fundamentals (FMP/Finnhub):\n${fundamentalsText}` : '',
+      macro ? `Macro régimen: ${macro.regime} (score ${macro.score}). ${macro.summary}` : '',
       news ? `Recent headlines (unverified):\n${news}` : '',
       `Entry: ${proposal.entryPrice}`,
       `Stop: ${proposal.stopLoss} (${proposal.stopSource})`,

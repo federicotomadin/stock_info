@@ -53,6 +53,12 @@ Reportes por mail (`AGENT_REPORT_EMAIL` + `RESEND_API_KEY`): resumen **diario** 
 **semanal** los lunes vía workflow `weekly-agent-report.yml` (mismo `NEWSLETTER_CRON_SECRET` que el newsletter).
 Las reglas Buffett / noticias / Mr. Market siguen los `AGENT_*` del entorno (por defecto activas).
 
+### Macro régimen (fase 1, solo lectura)
+
+`AGENT_MACRO_REGIME=true` lee `config/macro-watchlist.json` y opcionalmente `MACRO_SIGNAL_*_PROB` (0–100 = % yes).
+Ajusta el **ranking** del screener y puede **vetar** sectores (p. ej. tech con recesión alta). No opera contratos Kalshi.
+Consulta: `GET /api/agent/macro-regime`.
+
 ## Day-trader-skill (complemento del agente)
 
 Incluye el pack [day-trader-skill](https://github.com/jakeschincariol/day-trader-skill) en

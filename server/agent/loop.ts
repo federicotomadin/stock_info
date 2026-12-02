@@ -32,6 +32,7 @@ import { sendDailySessionReport } from './report.js'
 import { minSlotUsd, rotateUndersizedTrades } from './rotate.js'
 import { findEntryCandidates } from './scan.js'
 import { getSessionDay, touchSessionDay, upsertFills } from './session.js'
+import { getMacroRegimeSnapshot } from '../macro/regime.js'
 import { vetoEntry } from './veto.js'
 
 export interface AgentCycleResult {
@@ -257,6 +258,21 @@ export async function runAgentCycle(opts: { ignoreHours?: boolean } = {}): Promi
       }
     }
 
+    if (process.env.AGENT_MACRO_REGIME !== 'false') {
+      try {
+        const macro = await getMacroRegimeSnapshot()
+        const detail =
+          macro.signals.map((s) => `${s.id} ${s.probPct}% (${s.source})`).join(' · ') || 'sin señales'
+        await logDecision(runId, 'scan', `Macro ${macro.regime} (${macro.score}): ${detail}`)
+      } catch (error) {
+        await logDecision(
+          runId,
+          'skip',
+          `Macro régimen: ${error instanceof Error ? error.message : 'error al leer watchlist'}.`
+        )
+      }
+    }
+
     if (!opts.ignoreHours && !AGENT_CONFIG.allowOutsideHours && !isUsEquitySession()) {
       const summary = 'Mercado cerrado (NYSE 9:30–16:00 ET). Usá “Probar ahora” para un ciclo de práctica.'
       await logDecision(runId, 'skip', summary)
@@ -428,6 +444,7 @@ export async function getAgentSnapshot(broker: BrokerStatus) {
     },
     decisions,
     trades,
+    macro: process.env.AGENT_MACRO_REGIME !== 'false' ? await getMacroRegimeSnapshot() : null,
   }
 }
 

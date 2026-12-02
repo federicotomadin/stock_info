@@ -62,6 +62,15 @@ app.get('/', (_req, res) => {
   })
 })
 
+app.get('/api/agent/macro-regime', async (_req, res) => {
+  try {
+    const { getMacroRegimeSnapshot } = await import('./macro/regime.js')
+    res.json(await getMacroRegimeSnapshot(true))
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : 'No se pudo leer el macro régimen.' })
+  }
+})
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true })
 })

@@ -7,6 +7,7 @@ import { fetchMarketCaps } from '../providers/nasdaqScreener.js'
 import { ORDER_LIMITS } from '../broker/config.js'
 import { buildBracketProposal, type BracketProposal } from '../broker/proposal.js'
 import { toTickerSymbol } from '../broker/symbols.js'
+import { getMacroRegimeSnapshot, trendLabelMacroAdjust } from '../macro/regime.js'
 import { AGENT_CONFIG } from './config.js'
 import { rankScoreWithDiscipline } from './buffettGuard.js'
 
@@ -82,6 +83,7 @@ export async function findEntryCandidates(held: Set<string>): Promise<RankedCand
     throw new Error('El agente necesita DATABASE_URL para leer el screener.')
   }
 
+  const macro = await getMacroRegimeSnapshot()
   const nasdaqCaps = await fetchMarketCaps()
   const { data } = await queryScreener({
     sort: 'trend',
@@ -98,8 +100,10 @@ export async function findEntryCandidates(held: Set<string>): Promise<RankedCand
     .filter((row) => passesAgentUniverse(row, held))
     .sort(
       (a, b) =>
-        rankScore(b.trendScore, b.trendLabel, b.rsi14, b.monthChange) -
-        rankScore(a.trendScore, a.trendLabel, a.rsi14, a.monthChange)
+        rankScore(b.trendScore, b.trendLabel, b.rsi14, b.monthChange) +
+        trendLabelMacroAdjust(b.trendLabel, macro.regime) -
+        (rankScore(a.trendScore, a.trendLabel, a.rsi14, a.monthChange) +
+          trendLabelMacroAdjust(a.trendLabel, macro.regime))
     )
     .slice(0, AGENT_CONFIG.supportFetchLimit)
 
@@ -124,7 +128,9 @@ export async function findEntryCandidates(held: Set<string>): Promise<RankedCand
     ranked.push({
       symbol: row.symbol,
       name: row.name,
-      score: rankScore(row.trendScore, row.trendLabel, row.rsi14, row.monthChange),
+      score:
+        rankScore(row.trendScore, row.trendLabel, row.rsi14, row.monthChange) +
+        trendLabelMacroAdjust(row.trendLabel, macro.regime),
       trendLabel: row.trendLabel,
       ...('error' in built ? { rejected: built.error } : { proposal: built.proposal }),
     })

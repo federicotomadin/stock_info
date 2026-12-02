@@ -1,0 +1,68 @@
+{
+  "regimeThresholds": { "riskOnScore": 12, "riskOffScore": -12 },
+  "signals": [
+    {
+      "id": "fed_cut",
+      "label": "Prob. de recorte Fed (próxima reunión)",
+      "symbol": null,
+      "probEnv": "MACRO_SIGNAL_FED_CUT_PROB",
+      "defaultProb": 0.45,
+      "interpretation": "risk_on",
+      "weight": 1.2,
+      "sectorBoostWhenAbove": 0.55,
+      "sectorBoosts": {
+        "technology": 8,
+        "real estate": 6,
+        "financial services": 4
+      },
+      "sectorPenaltyWhenAbove": 0.65,
+      "sectorPenalties": {
+        "utilities": -10,
+        "energy": -6
+      }
+    },
+    {
+      "id": "recession",
+      "label": "Prob. recesión US (12m)",
+      "symbol": null,
+      "probEnv": "MACRO_SIGNAL_RECESSION_PROB",
+      "defaultProb": 0.25,
+      "interpretation": "risk_off",
+      "weight": 1.5,
+      "sectorBoostWhenAbove": 0.35,
+      "sectorBoosts": {
+        "utilities": 6,
+        "consumer defensive": 6,
+        "healthcare": 4
+      },
+      "sectorPenaltyWhenAbove": 0.4,
+      "sectorPenalties": {
+        "technology": -12,
+        "consumer cyclical": -8,
+        "industrials": -6
+      },
+      "blockSectorsWhenAbove": {
+        "technology": 0.5
+      }
+    },
+    {
+      "id": "inflation_hot",
+      "label": "Prob. CPI por encima del consenso",
+      "symbol": null,
+      "probEnv": "MACRO_SIGNAL_INFLATION_HOT_PROB",
+      "defaultProb": 0.35,
+      "interpretation": "risk_off",
+      "weight": 0.8,
+      "sectorBoostWhenAbove": 0.5,
+      "sectorBoosts": {
+        "energy": 8,
+        "basic materials": 6
+      },
+      "sectorPenaltyWhenAbove": 0.55,
+      "sectorPenalties": {
+        "technology": -8,
+        "real estate": -6
+      }
+    }
+  ]
+}
