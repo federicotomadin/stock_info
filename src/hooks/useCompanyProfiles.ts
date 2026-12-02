@@ -3,7 +3,7 @@ import { apiEndpoint } from '../services/servicesAPI.ts'
 import type { CompanyProfile, EnrichedStock } from '../types/stock'
 
 interface UseCompanyProfilesParams {
-  workspaceTab: 'screener' | 'profile' | 'agent'
+  workspaceTab: 'screener' | 'profile' | 'macro' | 'agent'
   recommendedStocks: EnrichedStock[]
 }
 
