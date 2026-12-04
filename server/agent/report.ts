@@ -22,6 +22,7 @@ import { listOpenTrades } from './journal.js'
 import { isDatabaseEnabled } from '../db/pool.js'
 import { getTop10TrendMovers } from '../weekly/topMovers.js'
 import { enrichTopMoversWithMacro, type TopMoverWithMacro } from '../weekly/macroContrast.js'
+import { buildOpenPositionsBriefHtml } from './dailyPositionsBrief.js'
 import type { MacroStockFit } from '../macro/stockFit.js'
 
 const usd = (value: number | null | undefined): string =>
@@ -142,6 +143,7 @@ export function buildDailyReportHtml(input: {
   goalLossUsd: number
   goalProfitPct?: number | null
   goalLossPct?: number | null
+  openPositionsHtml?: string
 }): string {
   const metaDaily =
     input.goalProfitPct != null
@@ -159,6 +161,7 @@ export function buildDailyReportHtml(input: {
       ${rowsHtml(input.buys, 'No hubo compras ejecutadas.')}
       <h3>Ventas (stops / take-profit / salidas)</h3>
       ${rowsHtml(input.sells, 'No hubo ventas ejecutadas.')}
+      ${input.openPositionsHtml ?? ''}
       <p style="margin-top:24px;font-size:12px;color:#666;">
         Informe automático de la cuenta paper. No es asesoramiento financiero. ${metaDaily}: al tocarlos el agente deja de abrir trades, no cierra las posiciones a mercado.
       </p>
@@ -190,6 +193,12 @@ export async function sendDailySessionReport(
   const closeNl = session?.closeNl ?? liveClose
   const openNl = session?.openNl ?? null
   const goals = resolveGoalLimits(closeNl ?? openNl ?? snapshot?.netLiquidation ?? null)
+  let openPositionsHtml = ''
+  try {
+    openPositionsHtml = await buildOpenPositionsBriefHtml()
+  } catch {
+    openPositionsHtml = '<p style="color:#666;">No se pudo armar el detalle de posiciones.</p>'
+  }
   const html = buildDailyReportHtml({
     day,
     pnl: sessionPnl(openNl, closeNl),
@@ -201,13 +210,14 @@ export async function sendDailySessionReport(
     goalLossUsd: goals.dailyLossUsd,
     goalProfitPct: AGENT_CONFIG.dailyProfitPct,
     goalLossPct: AGENT_CONFIG.dailyLossPct,
+    openPositionsHtml,
   })
   const pnl = sessionPnl(openNl, closeNl)
   const pnlLabel = pnl == null ? 'sin P&L' : `${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} USD`
   try {
     await sendResendEmail({
       to,
-      subject: `Paper · ${day} · ${pnlLabel}`,
+      subject: `Paper · ${day} · ${pnlLabel} · posiciones`,
       html,
     })
   } catch (error) {
