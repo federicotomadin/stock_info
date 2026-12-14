@@ -10,6 +10,7 @@ import { toTickerSymbol } from '../broker/symbols.js'
 import { getMacroRegimeSnapshot, trendLabelMacroAdjust } from '../macro/regime.js'
 import { AGENT_CONFIG } from './config.js'
 import { rankScoreWithDiscipline } from './buffettGuard.js'
+import { getThemeWebRankBoosts, themeBoostForSymbol } from './themeWebRank.js'
 
 const ENTRY_LABELS = new Set(['Early breakout', 'Pullback bounce', 'Momentum', 'Reversal'])
 
@@ -84,6 +85,7 @@ export async function findEntryCandidates(held: Set<string>): Promise<RankedCand
   }
 
   const macro = await getMacroRegimeSnapshot()
+  const themeBoosts = AGENT_CONFIG.webThemeRank ? await getThemeWebRankBoosts() : new Map()
   const nasdaqCaps = await fetchMarketCaps()
   const { data } = await queryScreener({
     sort: 'trend',
@@ -101,9 +103,11 @@ export async function findEntryCandidates(held: Set<string>): Promise<RankedCand
     .sort(
       (a, b) =>
         rankScore(b.trendScore, b.trendLabel, b.rsi14, b.monthChange) +
-        trendLabelMacroAdjust(b.trendLabel, macro.regime) -
+        trendLabelMacroAdjust(b.trendLabel, macro.regime) +
+        themeBoostForSymbol(themeBoosts, b.symbol) -
         (rankScore(a.trendScore, a.trendLabel, a.rsi14, a.monthChange) +
-          trendLabelMacroAdjust(a.trendLabel, macro.regime))
+          trendLabelMacroAdjust(a.trendLabel, macro.regime) +
+          themeBoostForSymbol(themeBoosts, a.symbol))
     )
     .slice(0, AGENT_CONFIG.supportFetchLimit)
 
@@ -130,7 +134,8 @@ export async function findEntryCandidates(held: Set<string>): Promise<RankedCand
       name: row.name,
       score:
         rankScore(row.trendScore, row.trendLabel, row.rsi14, row.monthChange) +
-        trendLabelMacroAdjust(row.trendLabel, macro.regime),
+        trendLabelMacroAdjust(row.trendLabel, macro.regime) +
+        themeBoostForSymbol(themeBoosts, row.symbol),
       trendLabel: row.trendLabel,
       ...('error' in built ? { rejected: built.error } : { proposal: built.proposal }),
     })

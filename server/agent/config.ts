@@ -52,6 +52,13 @@ export const AGENT_CONFIG = {
   blockedSectors: parseSectorList(process.env.AGENT_BLOCKED_SECTORS),
   /** Si no está vacío, solo estos sectores (círculo de competencia). */
   allowedSectors: parseSectorList(process.env.AGENT_ALLOWED_SECTORS),
+  /** Google News RSS: sube el ranking de tickers con titulares recientes (tema cyber, etc.). */
+  webThemeRank: process.env.AGENT_WEB_THEME_RANK === 'true',
+  webThemeTickers: parseAgentSymbolList(process.env.AGENT_WEB_THEME_TICKERS),
+  webThemeQueries: process.env.AGENT_WEB_THEME_QUERIES?.trim() || '',
+  webThemeBoost: numberFromEnv('AGENT_WEB_THEME_BOOST', 8),
+  webThemeHours: numberFromEnv('AGENT_WEB_THEME_HOURS', 168),
+  webThemeCacheMs: numberFromEnv('AGENT_WEB_THEME_CACHE_MS', 60 * 60 * 1000),
   /** Fallback en USD si no hay AGENT_*_PROFIT_PCT / LOSS_PCT. */
   dailyProfitUsd: numberFromEnv('AGENT_DAILY_PROFIT_USD', 300),
   dailyLossUsd: numberFromEnv('AGENT_DAILY_LOSS_USD', 150),

@@ -31,6 +31,7 @@ import { isAfterNyCashClose, isUsEquitySession, nyCalendarDate, nyWeekStart } fr
 import { sendDailySessionReport } from './report.js'
 import { minSlotUsd, rotateUndersizedTrades } from './rotate.js'
 import { findEntryCandidates } from './scan.js'
+import { getThemeWebRankBoosts, getThemeWebRankSnapshot } from './themeWebRank.js'
 import { getSessionDay, touchSessionDay, upsertFills } from './session.js'
 import { getMacroRegimeSnapshot } from '../macro/regime.js'
 import { vetoEntry } from './veto.js'
@@ -269,6 +270,34 @@ export async function runAgentCycle(opts: { ignoreHours?: boolean } = {}): Promi
           runId,
           'skip',
           `Macro régimen: ${error instanceof Error ? error.message : 'error al leer watchlist'}.`
+        )
+      }
+    }
+
+    if (AGENT_CONFIG.webThemeRank && AGENT_CONFIG.webThemeTickers.size) {
+      try {
+        await getThemeWebRankBoosts()
+        const snap = getThemeWebRankSnapshot()
+        if (snap) {
+          const top = [...snap.boosts]
+            .filter((row) => row.boost > 0)
+            .sort((a, b) => b.boost - a.boost)
+            .slice(0, 6)
+          const detail = top.length
+            ? top.map((row) => `${row.symbol}+${row.boost}`).join(', ')
+            : 'sin boost'
+          const err = snap.error ? ` · ${snap.error}` : ''
+          await logDecision(
+            runId,
+            'scan',
+            `Web tema (${snap.articles} titulares): ${detail}${err}`
+          )
+        }
+      } catch (error) {
+        await logDecision(
+          runId,
+          'skip',
+          `Web tema: ${error instanceof Error ? error.message : 'error al buscar noticias'}.`
         )
       }
     }
