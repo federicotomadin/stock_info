@@ -88,9 +88,31 @@ async function maybeEnter(
   runId: number,
   openSlots: number
 ): Promise<string | null> {
+  const bought: string[] = []
+  const maxBuys = Math.max(1, AGENT_CONFIG.maxNewTradesPerRun)
+
+  for (let buyIndex = 0; buyIndex < maxBuys; buyIndex++) {
+    const slotsLeft = Math.max(1, openSlots - buyIndex)
+    const symbol = await tryEnterOneCandidate(snapshot, held, runId, slotsLeft, buyIndex === 0)
+    if (!symbol) break
+    bought.push(symbol)
+    held.add(toTickerSymbol(symbol))
+  }
+
+  if (!bought.length) return 'sin entradas'
+  return bought.join(', ')
+}
+
+async function tryEnterOneCandidate(
+  snapshot: AccountSnapshot,
+  held: Set<string>,
+  runId: number,
+  openSlots: number,
+  logFiltered: boolean
+): Promise<string | null> {
   const candidates = await findEntryCandidates(held)
   const rejected = candidates.filter((candidate) => candidate.rejected).slice(0, 5)
-  if (rejected.length) {
+  if (logFiltered && rejected.length) {
     await logDecision(
       runId,
       'scan',
@@ -100,14 +122,16 @@ async function maybeEnter(
 
   const viable = candidates.filter((candidate) => candidate.proposal)
   if (!viable.length) {
-    await logDecision(
-      runId,
-      'skip',
-      candidates.length
-        ? 'Ningún candidato del screener pasó los filtros de entrada.'
-        : 'No hay mid/large caps (≥ US$2.000 M) con setup de entrada. El ranking crudo está lleno de microcaps.'
-    )
-    return 'sin entradas'
+    if (logFiltered) {
+      await logDecision(
+        runId,
+        'skip',
+        candidates.length
+          ? 'Ningún candidato del screener pasó los filtros de entrada.'
+          : 'No hay mid/large caps (≥ US$2.000 M) con setup de entrada. El ranking crudo está lleno de microcaps.'
+      )
+    }
+    return null
   }
 
   for (const candidate of viable.slice(0, 8)) {
@@ -451,6 +475,11 @@ export async function getAgentSnapshot(broker: BrokerStatus) {
       halt: weekHalt.halt ? weekHalt.reason : null,
     },
     config: {
+      aggressiveness: AGENT_CONFIG.aggressiveness,
+      maxRsiForEntry: AGENT_CONFIG.maxRsiForEntry,
+      maxMomentumMonthChange: AGENT_CONFIG.maxMomentumMonthChange,
+      maxNewTradesPerRun: AGENT_CONFIG.maxNewTradesPerRun,
+      mrMarketDiscipline: AGENT_CONFIG.mrMarketDiscipline,
       maxPositions: AGENT_CONFIG.maxPositions,
       riskPct: AGENT_CONFIG.riskPct,
       sizingMode: AGENT_CONFIG.sizingMode,

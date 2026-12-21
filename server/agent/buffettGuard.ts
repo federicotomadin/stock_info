@@ -90,17 +90,22 @@ export function mrMarketLabelBoost(
   trendLabel: string,
   rsi14: number | null | undefined,
   monthChange: number | null | undefined,
-  enabled: boolean
+  enabled: boolean,
+  maxRsiForEntry?: number
 ): number {
   const base = BASE_LABEL_BOOST[trendLabel] ?? 0
   if (!enabled) return base
 
   const rsi = Number.isFinite(rsi14) ? Number(rsi14) : null
   const month = Number.isFinite(monthChange) ? Number(monthChange) : null
+  const maxRsi = Number.isFinite(maxRsiForEntry) ? Number(maxRsiForEntry) : 65
 
   if (trendLabel === 'Momentum') {
-    if ((rsi != null && rsi > 65) || (month != null && month > 22)) return base - 10
+    if ((rsi != null && rsi > maxRsi) || (month != null && month > 22)) return base - 10
     return base
+  }
+  if (trendLabel === 'Early breakout' && rsi != null && rsi > maxRsi) {
+    return Math.max(0, base - 8)
   }
   if (trendLabel === 'Pullback bounce' && rsi != null && rsi >= 35 && rsi <= 55) {
     return base + 4
@@ -116,7 +121,11 @@ export function rankScoreWithDiscipline(
   trendLabel: string,
   rsi14: number | null | undefined,
   monthChange: number | null | undefined,
-  mrMarketDiscipline: boolean
+  mrMarketDiscipline: boolean,
+  maxRsiForEntry?: number
 ): number {
-  return trendScore + mrMarketLabelBoost(trendLabel, rsi14, monthChange, mrMarketDiscipline)
+  return (
+    trendScore +
+    mrMarketLabelBoost(trendLabel, rsi14, monthChange, mrMarketDiscipline, maxRsiForEntry)
+  )
 }

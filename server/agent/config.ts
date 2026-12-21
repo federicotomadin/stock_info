@@ -1,6 +1,9 @@
 import 'dotenv/config'
 import type { AgentSizingMode } from '../broker/proposal.js'
 import { parseAgentSymbolList, parseSectorList } from './buffettGuard.js'
+import { resolveAgentAggressionTuning } from './aggression.js'
+
+const aggression = resolveAgentAggressionTuning()
 
 const numberFromEnv = (name: string, fallback: number): number => {
   const value = Number(process.env[name])
@@ -34,9 +37,14 @@ export const AGENT_CONFIG = {
   cashDeployPct: numberFromEnv('AGENT_CASH_DEPLOY_PCT', 85),
   /** Cash mode: positions costing less than this % of (equity / maxPositions) get sold to free the slot. */
   minSlotFillPct: numberFromEnv('AGENT_MIN_SLOT_FILL_PCT', 60),
+  aggressiveness: aggression.level,
+  /** Momentum / Early breakout: no entrada si RSI14 supera este valor. */
+  maxRsiForEntry: aggression.maxRsiForEntry,
+  /** Momentum: rechazo si suba 1M supera este % (más alto = más agresivo). */
+  maxMomentumMonthChange: aggression.maxMomentumMonthChange,
   scanLimit: numberFromEnv('AGENT_SCAN_LIMIT', 200),
-  supportFetchLimit: numberFromEnv('AGENT_SUPPORT_FETCH_LIMIT', 8),
-  maxNewTradesPerRun: 1,
+  supportFetchLimit: aggression.supportFetchLimit,
+  maxNewTradesPerRun: aggression.maxNewTradesPerRun,
   allowOutsideHours: process.env.AGENT_ALLOW_OUTSIDE_HOURS === 'true',
   aiVeto: process.env.AGENT_AI_VETO !== 'false',
   /** Enriquece el veto IA con titulares recientes (tools/day-trader-skill/trader-news). */
@@ -44,8 +52,8 @@ export const AGENT_CONFIG = {
   /** Fundamentales FMP/Finnhub en el veto (Buffett: ROE, deuda, margen). */
   buffettFundamentals: process.env.AGENT_BUFFETT_FUNDAMENTALS !== 'false',
   buffettHardRules: process.env.AGENT_BUFFETT_HARD_RULES !== 'false',
-  mrMarketDiscipline: process.env.AGENT_MR_MARKET_DISCIPLINE !== 'false',
-  buffettMinRoePct: numberFromEnv('AGENT_BUFFETT_MIN_ROE', 8),
+  mrMarketDiscipline: aggression.mrMarketDiscipline,
+  buffettMinRoePct: aggression.buffettMinRoePct,
   buffettMaxDebtToEquity: numberFromEnv('AGENT_BUFFETT_MAX_DEBT_EQUITY', 2.5),
   buffettMinNetMarginPct: numberFromEnv('AGENT_BUFFETT_MIN_NET_MARGIN', 0),
   blockedTickers: parseAgentSymbolList(process.env.AGENT_BLOCKED_TICKERS),

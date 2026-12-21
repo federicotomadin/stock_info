@@ -12,6 +12,8 @@ export interface BracketProposalInput {
   monthChange: number | null
   rsi14: number | null
   marketCap: number | null
+  maxRsiForBullishEntry?: number
+  maxMomentumMonthChange?: number
 }
 
 export interface BracketProposal {
@@ -88,10 +90,22 @@ export function buildBracketProposal(
   if (trendLabel === 'Downtrend') {
     return { ok: false, error: 'La acción está en tendencia bajista.' }
   }
-  if (isOverextendedEntry({ label: trendLabel, rsi14: input.rsi14, monthChange: input.monthChange })) {
+  const maxRsiForBullishEntry =
+    input.maxRsiForBullishEntry ?? RECOMMENDATION_GUARDS.maxRsiForBullishEntry
+  if (
+    isOverextendedEntry({
+      label: trendLabel,
+      rsi14: input.rsi14,
+      monthChange: input.monthChange,
+      maxRsiForBullishEntry,
+      maxMomentumMonthChange:
+        input.maxMomentumMonthChange ?? RECOMMENDATION_GUARDS.maxMomentumMonthChange,
+    })
+  ) {
     const rsi = Number.isFinite(input.rsi14) ? input.rsi14!.toFixed(1) : 'N/A'
     const month = Number.isFinite(input.monthChange) ? `${input.monthChange!.toFixed(1)}%` : 'N/A'
-    const { maxRsiForBullishEntry, maxMomentumMonthChange } = RECOMMENDATION_GUARDS
+    const maxMomentumMonthChange =
+      input.maxMomentumMonthChange ?? RECOMMENDATION_GUARDS.maxMomentumMonthChange
     return {
       ok: false,
       error:

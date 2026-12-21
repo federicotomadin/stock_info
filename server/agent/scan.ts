@@ -37,7 +37,8 @@ export function rankScore(
       trendLabel,
       rsi14,
       monthChange,
-      AGENT_CONFIG.mrMarketDiscipline
+      AGENT_CONFIG.mrMarketDiscipline,
+      AGENT_CONFIG.maxRsiForEntry
     )
   }
   return trendScore + (LABEL_BOOST[trendLabel] ?? 0)
@@ -66,7 +67,17 @@ export function passesAgentUniverse(row: AgentUniverseRow, held: Set<string>): b
   if (!Number.isFinite(row.price) || row.price < ORDER_LIMITS.minPrice) return false
   if (!Number.isFinite(row.yearChange)) return false
   if (!Number.isFinite(row.marketCap) || isBelowMinMarketCap(row.marketCap)) return false
-  if (isOverextendedEntry({ label: row.trendLabel, rsi14: row.rsi14, monthChange: row.monthChange })) return false
+  if (
+    isOverextendedEntry({
+      label: row.trendLabel,
+      rsi14: row.rsi14,
+      monthChange: row.monthChange,
+      maxRsiForBullishEntry: AGENT_CONFIG.maxRsiForEntry,
+      maxMomentumMonthChange: AGENT_CONFIG.maxMomentumMonthChange,
+    })
+  ) {
+    return false
+  }
   return true
 }
 
@@ -125,6 +136,8 @@ export async function findEntryCandidates(held: Set<string>): Promise<RankedCand
         monthChange: row.monthChange,
         rsi14: row.rsi14,
         marketCap: row.marketCap,
+        maxRsiForBullishEntry: AGENT_CONFIG.maxRsiForEntry,
+        maxMomentumMonthChange: AGENT_CONFIG.maxMomentumMonthChange,
       },
       ORDER_LIMITS
     )
