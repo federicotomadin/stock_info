@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { PAGE_SIZE } from '../constants/app'
+import { apiReachabilityErrorMessage, fetchWithRetry } from '../lib/fetchWithRetry.ts'
 import { apiEndpoint } from '../services/servicesAPI.ts'
 import { mapScreenerRow, type ScreenerApiRow } from '../types/screener'
 import type { CountryLabel, EnrichedStock, SortDirection, SortMetric, TrendLabel } from '../types/stock'
@@ -56,7 +57,7 @@ export function useScreenerFetch({
           endpoint.searchParams.set('country', countryFilter)
         }
 
-        const response = await fetch(endpoint)
+        const response = await fetchWithRetry(endpoint.toString())
         const payload = await response.json()
 
         if (requestIdRef.current !== requestId) {
@@ -75,7 +76,7 @@ export function useScreenerFetch({
         if (requestIdRef.current !== requestId) {
           return
         }
-        setError('Could not load screener data from database.')
+        setError(apiReachabilityErrorMessage())
       } finally {
         if (requestIdRef.current === requestId) {
           setLoading(false)

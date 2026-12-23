@@ -2,8 +2,15 @@ import 'dotenv/config'
 import type { AgentSizingMode } from '../broker/proposal.js'
 import { parseAgentSymbolList, parseSectorList } from './buffettGuard.js'
 import { resolveAgentAggressionTuning } from './aggression.js'
+import {
+  resolveAnnualProfitPctEnv,
+  resolveWeeklyLossPctEnv,
+  resolveWeeklyProfitPctEnv,
+} from './goalPct.js'
 
 const aggression = resolveAgentAggressionTuning()
+const weeklyProfitPctResolved = resolveWeeklyProfitPctEnv()
+const weeklyLossPctResolved = resolveWeeklyLossPctEnv(weeklyProfitPctResolved)
 
 const numberFromEnv = (name: string, fallback: number): number => {
   const value = Number(process.env[name])
@@ -72,10 +79,12 @@ export const AGENT_CONFIG = {
   dailyLossUsd: numberFromEnv('AGENT_DAILY_LOSS_USD', 150),
   weeklyProfitUsd: numberFromEnv('AGENT_WEEKLY_PROFIT_USD', 50),
   weeklyLossUsd: numberFromEnv('AGENT_WEEKLY_LOSS_USD', 25),
+  /** Si falta AGENT_WEEKLY_PROFIT_PCT, se deriva de AGENT_ANNUAL_PROFIT_PCT (52 sem compuestas). */
   dailyProfitPct: optionalPositive('AGENT_DAILY_PROFIT_PCT'),
   dailyLossPct: optionalPositive('AGENT_DAILY_LOSS_PCT'),
-  weeklyProfitPct: optionalPositive('AGENT_WEEKLY_PROFIT_PCT'),
-  weeklyLossPct: optionalPositive('AGENT_WEEKLY_LOSS_PCT'),
+  annualProfitPct: resolveAnnualProfitPctEnv(),
+  weeklyProfitPct: weeklyProfitPctResolved,
+  weeklyLossPct: weeklyLossPctResolved,
   /** Base fija para convertir % → USD (ej. 100000 en paper). Si falta, usa Net Liquidation vivo. */
   goalEquityUsd: optionalEquity(),
   /** Positions below this market value are ignored for “already held” scans (dust). */

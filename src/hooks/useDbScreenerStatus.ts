@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiReachabilityErrorMessage, fetchWithRetry } from '../lib/fetchWithRetry.ts'
 import { apiUrl } from '../services/servicesAPI.ts'
 import type { ScreenerSyncStatus } from '../types/screener'
 import type { UniverseProgress } from '../types/stock'
@@ -19,7 +20,7 @@ export function useDbScreenerStatus({ onProgress }: UseDbScreenerStatusParams) {
 
     async function pollScreenerStatus() {
       try {
-        const response = await fetch(apiUrl('/api/screener/status'))
+        const response = await fetchWithRetry(apiUrl('/api/screener/status'))
         const body = (await response.json()) as ScreenerSyncStatus
         if (cancelled) {
           return
@@ -47,7 +48,7 @@ export function useDbScreenerStatus({ onProgress }: UseDbScreenerStatusParams) {
         if (!cancelled) {
           setDbScreenerEnabled(false)
           setScreenerSyncStatus(null)
-          setDbConnectionError('Could not reach the API to check PostgreSQL status.')
+          setDbConnectionError(apiReachabilityErrorMessage())
         }
       }
     }

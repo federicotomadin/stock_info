@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { apiUrl, hasApiOriginConfigured } from '../services/servicesAPI.ts'
+import { apiReachabilityErrorMessage, fetchWithRetry } from '../lib/fetchWithRetry.ts'
+import { apiUrl } from '../services/servicesAPI.ts'
 import type { UniverseItem } from '../types/stock'
 
 export function useMarketUniverse() {
@@ -15,7 +16,7 @@ export function useMarketUniverse() {
     try {
       const url = force ? apiUrl('/api/universe?force=1') : apiUrl('/api/universe')
 
-      const response = await fetch(url)
+      const response = await fetchWithRetry(url)
       let payload: { error?: string; data?: UniverseItem[] } = {}
       try {
         payload = await response.json()
@@ -30,11 +31,7 @@ export function useMarketUniverse() {
 
       setMarketUniverse(payload.data ?? [])
     } catch {
-      setUniverseError(
-        import.meta.env.PROD && !hasApiOriginConfigured()
-          ? 'No API URL in this build. Add repository secret or variable VITE_API_ORIGIN (your backend https URL, no trailing slash) and run the Deploy workflow again.'
-          : 'Could not download the full stock list.'
-      )
+      setUniverseError(apiReachabilityErrorMessage())
     } finally {
       setUniverseLoading(false)
     }

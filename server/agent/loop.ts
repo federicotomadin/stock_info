@@ -494,6 +494,7 @@ export async function getAgentSnapshot(broker: BrokerStatus) {
       weeklyLossUsd: goals.weeklyLossUsd,
       dailyProfitPct: AGENT_CONFIG.dailyProfitPct,
       dailyLossPct: AGENT_CONFIG.dailyLossPct,
+      annualProfitPct: AGENT_CONFIG.annualProfitPct,
       weeklyProfitPct: AGENT_CONFIG.weeklyProfitPct,
       weeklyLossPct: AGENT_CONFIG.weeklyLossPct,
       goalEquityUsd: goals.equityBase,

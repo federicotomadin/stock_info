@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BATCH_CONCURRENCY, MAX_SYMBOLS } from '../constants/app'
 import { readMarketSnapshotCache, writeMarketSnapshotCache } from '../lib/marketSnapshotCache'
+import { apiReachabilityErrorMessage } from '../lib/fetchWithRetry.ts'
 import { apiEndpoint, apiUrl, hasApiOriginConfigured } from '../services/servicesAPI.ts'
 import type { AppMode, MarketSnapshotCache, StockQuote, UniverseItem, UniverseProgress } from '../types/stock'
 
@@ -243,11 +244,7 @@ export function useFullMarketFetch({
         if (requestIdRef.current !== requestId) return
 
         setStocks([])
-        setError(
-          import.meta.env.PROD && !hasApiOriginConfigured()
-            ? 'No API URL in this build. Set VITE_API_ORIGIN (https backend URL) in GitHub and redeploy.'
-            : 'Could not connect to local server. Run npm run dev to start frontend and API.'
-        )
+        setError(apiReachabilityErrorMessage())
       } finally {
         if (requestIdRef.current === requestId) {
           setLoading(false)
